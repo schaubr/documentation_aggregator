@@ -429,8 +429,13 @@ sequenceDiagram
 *   **`update_page` on Notion**: Notion rounds `last_edited_time` down to the
     minute, so on its own it misses edits made in the same minute. The Notion
     version is therefore `<last_edited_time>|<first 16 hex characters of the
-    SHA-256 of the page Markdown>`. Before writing, the adapter reads the page
-    and its Markdown again and rebuilds this value. If it differs from
+    SHA-256 of the page Markdown>`, where the query string is removed from
+    every URL in the Markdown before hashing. Notion returns file and image
+    links as pre-signed URLs that expire, so their query strings change between
+    reads of an unchanged page; hashing them as they are would refuse every
+    update to a page with an image or file. The cost is that an edit that only
+    changes a URL's query string is not detected. Before writing, the adapter
+    reads the page and its Markdown again and rebuilds this value. If it differs from
     `expectedVersion`, refuse. Then `PATCH /v1/pages/<id>/markdown` with
     `markdown_version: "v2"` and `insert_content` for `append` or
     `replace_content` for `replace`. Notion has
@@ -645,7 +650,7 @@ legitimate tool calls.
 | Customer separation | One process per profile | One process, required `profile` on every call | Author, while drafting |
 | Index | SQLite full-text search, one file per profile | None; search is out of release 1 | Author, after the design review of 2026-11-28 |
 | Secrets | Python `keyring` | macOS `security` command, environment variable fallback | Design, follows from TypeScript |
-| Notion conflict check | Page edit time | Edit time plus content hash, because Notion rounds edit times down to the minute | Design, verified against Notion's changelog |
+| Notion conflict check | Page edit time | Edit time plus content hash with URL query strings removed, because Notion rounds edit times down to the minute and re-signs file URLs on every read | Design, verified against Notion's changelog |
 | Plan shape | One-day spike plus five phases | Build order in four steps, no search evaluation | Design, after the design review |
 
 **Sources**
@@ -818,7 +823,9 @@ listed after the files.
     client's built-in retry handles HTTP 429 and 529; the adapter adds no queue
     and no retry of its own. Every call that sends or returns Markdown passes
     `markdown_version: "v2"`. `fetch`: `pages.retrieve` plus
-    `pages.retrieveMarkdown`, version built as in the Technical Plan.
+    `pages.retrieveMarkdown`, version built as in the Technical Plan: the hash
+    covers the Markdown after `normaliseUrls(md)`, which removes the query
+    string from every URL (`/(https?:\/\/[^\s)"'>]+)\?[^\s)"'>]*/g` → `$1`).
     `createPage`: `pages.create` with a `page_id` parent and `markdown`.
     `updatePage`: re-read and compare the version, then `pages.updateMarkdown`
     with `insert_content` or `replace_content`. `addComment`: `comments.create`
@@ -954,7 +961,9 @@ listed after the files.
 *   **Type / Scope**: Unit test with an injected fake `fetch`.
 *   **Proposed Changes**: Fetch builds the version from `last_edited_time` and
     the Markdown hash. Update is refused when only the Markdown changed within
-    the same minute. Append calls `insert_content`, replace calls
+    the same minute. Two reads whose Markdown differs only in the query string
+    of a signed file URL give the same version, so the update goes through.
+    Append calls `insert_content`, replace calls
     `replace_content`. Fetch, create, update and comment requests all carry
     `markdown_version: "v2"`.
 
