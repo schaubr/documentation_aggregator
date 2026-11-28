@@ -417,7 +417,8 @@ sequenceDiagram
     `create_allowlist`. Only direct children of listed pages are allowed, so no
     parent-chain lookup is needed; to allow deeper levels, list those pages too.
     Notion: `POST /v1/pages` with the parent page id, title, `markdown`
-    body and `markdown_version: "v2"`. Confluence: convert the Markdown to storage XHTML with `marked`, then
+    body and `markdown_version: "v2"`. Confluence: convert the Markdown to
+    storage XHTML with `marked`, then
     `POST /wiki/api/v2/pages` with the space id and parent id of the parent page.
 *   **`update_page` on Confluence**: read the page with its storage body and
     version. If the version differs from `expectedVersion`, refuse. For
@@ -431,7 +432,8 @@ sequenceDiagram
     SHA-256 of the page Markdown>`. Before writing, the adapter reads the page
     and its Markdown again and rebuilds this value. If it differs from
     `expectedVersion`, refuse. Then `PATCH /v1/pages/<id>/markdown` with
-    `markdown_version: "v2"` and `insert_content` for `append` or `replace_content` for `replace`. Notion has
+    `markdown_version: "v2"` and `insert_content` for `append` or
+    `replace_content` for `replace`. Notion has
     no version check on write, so an edit saved in the fraction of a second
     between this re-read and the write can still be overwritten. This gap is
     accepted and documented.
