@@ -1,5 +1,7 @@
 # Goldfish Annotated Review Report
 
+**Status: resolved** (2026-11-28, "auto accept"). All 30 PROPOSE FIX items applied to the design with the recommended option for D1-D4: (b) scoped token + `cloud_id`; Notion `replace` guard added; Confluence child-page limit documented; `turndown-plugin-gfm` for tables. 2 DECLINE items left as recorded. The implementation plan was renumbered (32 items) to add `package-lock.json`, `tsconfig.test.json`, `vitest.config.ts`, the test helpers and the policy and secrets tests.
+
 **Target:** `docs/designs/documentation-aggregator.md` (DetailedRange, lines 695-1018; some fixes also touch the Technical Plan)
 **Findings source:** `review/implementation_readiness_report.md` (Stage 9, round 2)
 **Tally:** 30 PROPOSE FIX (one partial) · 0 CONTEST · 0 ESCALATE · 2 DECLINE · 1 settled earlier (not listed)
